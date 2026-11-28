@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>liquid-glass-web · real, refracting liquid glass for the web</title>
+<meta name="description" content="A Claude skill and a small WebGL2 engine for real, refracting liquid glass UI: glass that bends and colour-splits the background, with a CSS fallback and a contrast checker.">
+<meta property="og:title" content="liquid-glass-web">
+<meta property="og:description" content="Real, refracting liquid glass for web pages: a Claude skill and a small WebGL2 engine.">
+<meta property="og:image" content="https://cocokylez.github.io/liquid-glass-web/docs/compare.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="plugins/liquid-glass-web/skills/liquid-glass-web/assets/glass.css">
+<style>
+/* Live demo page (GitHub Pages). Built with the engine it shows: the canvas is pinned to the
+   screen, so the glass slides over the backdrop and bends it differently as you scroll. */
+:root {
+  --font: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --text-2: rgba(255, 255, 255, 0.94);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #030716; color: #fff; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.glass-canvas { position: fixed; }
+
+.stage { min-height: 100vh; padding: 16px 20px 40px; }
+
+.nav {
+  max-width: 1080px; height: 56px; margin: 0 auto; padding: 0 8px 0 20px; border-radius: 28px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
+.brand i {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #9db7ff 60%, #3355dd);
+  box-shadow: 0 0 12px rgba(157, 183, 255, 0.8);
+}
+.links { display: flex; gap: 2px; }
+.links a { padding: 8px 14px; border-radius: 999px; font-size: 0.92rem; font-weight: 500; text-decoration: none; color: var(--text-2); }
+.links a:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+.hero { max-width: 880px; margin: 0 auto; padding: 92px 0 36px; text-align: center; }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+.hero h1 { margin-top: 14px; font-size: clamp(2.6rem, 1.4rem + 5vw, 5.2rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+.hero p { max-width: 46ch; margin: 20px auto 0; font-size: 1.12rem; line-height: 1.55; color: var(--text-2); }
+.cta { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.btn { display: inline-flex; align-items: center; padding: 13px 22px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+.btn--solid { background: #fff; color: #0a1030; }
+.btn--ghost { background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38); }
+.bubbles { margin: 48px auto 8px; display: flex; justify-content: center; align-items: center; gap: 26px; }
+.bubbles span { width: 66px; height: 66px; border-radius: 50%; }
+.bubbles span:nth-child(2) { width: 100px; height: 100px; }
+
+.section-title { max-width: 1080px; margin: 56px auto 18px; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.04em; }
+.section-title span { padding: 6px 14px; border-radius: 999px; }
+.demos { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.demo { min-height: 236px; padding: 26px 26px 24px; border-radius: 30px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
+.demo .tag { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+.demo h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.demo p { font-size: 1rem; line-height: 1.5; color: var(--text-2); }
+.demo .go { margin-top: auto; font-weight: 600; }
+.demo:hover .go { text-decoration: underline; }
+
+.install {
+  max-width: 1080px; margin: 22px auto 0; padding: 30px; border-radius: 30px;
+  display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: center;
+}
+.install h2 { font-size: 1.7rem; letter-spacing: -0.02em; }
+.install p { margin-top: 10px; line-height: 1.55; color: var(--text-2); }
+.install pre {
+  margin: 0; padding: 18px 20px; border-radius: 18px; overflow-x: auto;
+  background: rgba(0, 0, 0, 0.45); font-family: var(--mono); font-size: 0.9rem; line-height: 1.75; color: #fff;
+}
+.install pre span { color: rgba(255, 255, 255, 0.82); }
+.install .more a { font-weight: 600; }
+
+.foot { margin: 44px auto 0; text-align: center; }
+.foot p { display: inline-block; padding: 8px 16px; border-radius: 999px; font-size: 0.88rem; }
+
+@media (max-width: 860px) {
+  .demos, .install { grid-template-columns: 1fr; }
+  .demo { min-height: 0; }
+}
+@media (max-width: 520px) {
+  .links a:not(.gh) { display: none; }
+  .hero { padding-top: 64px; }
+  .hero p { font-size: 1.02rem; }
+  .bubbles span { width: 54px; height: 54px; }
+  .bubbles span:nth-child(2) { width: 80px; height: 80px; }
+  .install { padding: 22px; }
+  .install pre { font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<main class="stage" data-group="landing">
+  <canvas class="glass-canvas"></canvas>
+
+  <nav class="nav" data-glass aria-label="Main">
+    <a class="brand" href="./"><i aria-hidden="true"></i>liquid-glass-web</a>
+    <span class="links glass-track">
+      <a href="#demos">Demos</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/Cocokylez/liquid-glass-web">GitHub</a>
+    </span>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">Claude skill · WebGL2 engine</p>
+    <h1>Glass that bends the light.</h1>
+    <p>Real, refracting liquid glass for web pages. The background bends at each curved rim, splits into colour, and stays readable behind your text.</p>
+    <div class="cta">
+      <a class="btn btn--solid" href="plugins/liquid-glass-web/skills/liquid-glass-web/assets/compare.html">Try blur vs glass</a>
+      <a class="btn btn--ghost" href="https://github.com/Cocokylez/liquid-glass-web">Get it on GitHub</a>
+    </div>
+    <div class="bubbles" aria-hidden="true"><span data-glass="dome"></span><span data-glass="dome"></span><span data-glass="dome"></span></div>
+  </header>
+
+  <h2 class="section-title" id="demos"><span class="glass-track">Live demos</span></h2>
+  <div class="demos">
+    <a class="demo" data-glass href="plugins/liquid-glass-web/skills/liquid-glass-web/assets/compare.html">
+      <span class="tag">Compare</span>
+      <h2>Blur or bend</h2>
+      <p>Drag a line across a phone UI: classic CSS blur on one side, refracting glass on the other.</p>
+      <span class="go">Open demo →</span>
+    </a>
+    <a class="demo" data-glass href="plugins/liquid-glass-web/skills/liquid-glass-web/assets/starter.html">
+      <span class="tag">Template</span>
+      <h2>Aurora starter</h2>
+      <p>A nav pill, a text card and glass bubble buttons over a night sky. The page to copy and start from.</p>
+      <span class="go">Open demo →</span>
+    </a>
+    <a class="demo" data-glass href="examples/night-player.html">
+      <span class="tag">Example</span>
+      <h2>Night player</h2>
+      <p>A one-file music player with glass buttons sitting on a glass card, built by Claude using the skill.</p>
+      <span class="go">Open demo →</span>
+    </a>
+  </div>
+
+  <section class="install" id="install" data-glass aria-labelledby="install-title">
+    <div>
+      <h2 id="install-title">Install</h2>
+      <p>Add it to Claude Code as a plugin, then ask for liquid glass in your own words.</p>
+      <p class="more">Or copy the skill folder, use the engine without any AI, or upload the <a href="https://github.com/Cocokylez/liquid-glass-web/releases/latest">.skill file</a> to a Claude app.</p>
+    </div>
+    <pre><code>/plugin marketplace add Cocokylez/liquid-glass-web
+/plugin install liquid-glass-web@liquid-glass-web
+
+<span># then, for example:</span>
+<span># "make me a music player with liquid glass buttons"</span></code></pre>
+  </section>
+
+  <footer class="foot"><p class="glass-track">MIT © 2026 Cocokylez · not affiliated with Apple · needs WebGL2, falls back to CSS frost</p></footer>
+</main>
+
+<script src="plugins/liquid-glass-web/skills/liquid-glass-web/assets/glass-engine.js"></script>
+<script>
+  LiquidGlass.create({
+    stage: document.querySelector('.stage'),
+    backdrop: { preset: 'silk', colors: ['#030716', '#1c3a9e', '#8fb1ff', '#e6eeff'], calm: 0.42, speed: 0.6 },
+    look: 'clear',
+    maxDpr: 1.25,
+  });
+</script>
+</body>
+</html>

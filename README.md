@@ -2,6 +2,8 @@
 
 **Real, refracting "liquid glass" for web pages: a Claude skill with a small WebGL2 engine.**
 
+**[Live demo →](https://cocokylez.github.io/liquid-glass-web/)** · [Blur vs glass](https://cocokylez.github.io/liquid-glass-web/plugins/liquid-glass-web/skills/liquid-glass-web/assets/compare.html) · [Aurora starter](https://cocokylez.github.io/liquid-glass-web/plugins/liquid-glass-web/skills/liquid-glass-web/assets/starter.html) · [Night player](https://cocokylez.github.io/liquid-glass-web/examples/night-player.html)
+
 Frosted glassmorphism (`backdrop-filter: blur()`) only softens what is behind it. Liquid glass is
 thick and nearly clear: the background bends at the curved rim, splits into colour, and the rim
 catches the light. CSS cannot bend pixels, so this skill ships a small WebGL2 engine that draws the
