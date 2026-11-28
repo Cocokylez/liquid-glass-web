@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "liquid-glass-web",
+  "description": "Liquid glass for the web: a Claude skill and WebGL2 engine for real, refracting glass UI.",
+  "owner": {
+    "name": "Cocokylez"
+  },
+  "plugins": [
+    {
+      "name": "liquid-glass-web",
+      "description": "Real, refracting liquid glass for web pages: a WebGL2 engine that bends and colour-splits the background under ordinary HTML, with a CSS fallback, a blur-vs-glass compare mode, and a script that checks text contrast and proves the refraction renders.",
+      "author": {
+        "name": "Cocokylez"
+      },
+      "source": "./plugins/liquid-glass-web",
+      "category": "design",
+      "homepage": "https://github.com/Cocokylez/liquid-glass-web",
+      "version": "1.0.0",
+      "keywords": ["liquid-glass", "glassmorphism", "webgl2", "refraction", "ui", "frontend", "accessibility"]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: portfolio-blur-vs-glass
+expected_outcome: |
+  compare-section.html has a small app UI with a draggable line: left of it the panels use CSS backdrop-filter blur, right of it they are refracting WebGL glass. The line works with pointer and keyboard, the layout fits a 390px wide phone, and white text keeps WCAG AA contrast except where the divider itself crosses a word.

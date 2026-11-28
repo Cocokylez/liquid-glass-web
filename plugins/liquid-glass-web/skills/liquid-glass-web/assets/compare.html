@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blur or bend · Glass Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="glass.css">
+<style>
+/* Compare template (liquid-glass-web skill): a draggable line between the glassmorphism
+   recipe (CSS backdrop-filter, left) and refracting WebGL glass (right). glass-engine.js
+   draws the backdrop and the glass; this file is only layout and UI. */
+:root {
+  --accent: #ff5c8a;
+  --font: "Outfit", "Century Gothic", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+  --text-2: rgba(255, 255, 255, 0.94);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #031008; color: #fff; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic--solid { fill: currentColor; stroke: none; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.stage { height: max(100vh, 860px); overflow: hidden; }
+.head { position: absolute; top: 40px; left: 0; right: 0; padding: 0 16px; text-align: center; pointer-events: none; }
+.head h1 { font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.6rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+.head p { margin-top: 10px; font-size: 1.02rem; color: var(--text-2); }
+
+/* The line (the splitter sets --glass-split on the stage) */
+.split-line { position: absolute; z-index: 4; top: 188px; height: 640px; left: calc(var(--glass-split, 50%) - 9px); width: 18px; cursor: ew-resize; }
+.split-line::before {
+  content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.9); box-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+}
+.split-handle {
+  position: absolute; z-index: 5; top: 160px; left: calc(var(--glass-split, 50%) - 18px);
+  width: 36px; height: 36px; border-radius: 50%; cursor: ew-resize;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.chip {
+  position: absolute; z-index: 4; top: 168px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.chip--l { right: calc(100% - var(--glass-split, 50%) + 30px); background: rgba(0, 0, 0, 0.55); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.chip--r { left: calc(var(--glass-split, 50%) + 30px); background: var(--accent); color: #23040f; }
+
+/* Phone */
+.phone {
+  position: absolute; z-index: 3; top: 216px; left: 50%; width: 380px; margin-left: -190px;
+  padding: 22px 18px 24px; border-radius: 46px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(2, 12, 6, 0.16);              /* the screen: a light tint keeps labels readable on both sides */
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.pane { border-radius: var(--r); }
+.pc { height: 100%; }
+.nav { --r: 27px; height: 54px; }
+.nav .pc { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(255, 92, 138, 0.8); }
+.seg { display: flex; gap: 2px; font-size: 0.84rem; font-weight: 500; }
+.seg button { border: 0; background: none; padding: 7px 12px; border-radius: 999px; cursor: pointer; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.18); color: #fff; }
+
+.row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.now { --r: 26px; height: 164px; }
+.now .pc { padding: 16px 16px 14px; display: flex; flex-direction: column; }
+.label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+.now h2 { margin-top: 6px; font-size: 1.45rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+.now .artist { margin-top: 3px; font-size: 0.86rem; color: var(--text-2); }
+.wave { margin-top: auto; display: flex; align-items: flex-end; gap: 5px; height: 34px; }
+.wave span { flex: 1; border-radius: 3px; background: rgba(255, 255, 255, 0.78); }
+.wave span.on { background: var(--accent); }
+.col { display: grid; gap: 12px; }
+.small { --r: 22px; height: 76px; }
+.small .pc { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+.small-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+.small-top output { font-variant-numeric: tabular-nums; }
+.vol { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 0; background: none; cursor: pointer; }
+.vol::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) 0 var(--v, 50%), rgba(255, 255, 255, 0.3) var(--v, 50%) 100%); }
+.vol::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.vol::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); }
+.vol::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+.vol::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; }
+.switch-row small { font-size: 0.76rem; color: var(--text-2); }
+.switch { position: relative; width: 42px; height: 24px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; background: rgba(255, 255, 255, 0.28); transition: background-color 0.2s ease; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.2s ease; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+.buttons { display: flex; justify-content: space-between; padding: 2px 6px; }
+.round { width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: none; }
+.round .pc { display: grid; place-items: center; width: 100%; }
+.round .ic { width: 24px; height: 24px; }
+.round [hidden] { display: none; }
+
+.next { --r: 24px; }
+.next .pc { padding: 14px 16px; display: grid; gap: 10px; }
+.track { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; }
+.thumb { width: 38px; height: 38px; border-radius: 10px; }
+.track b { display: block; font-size: 0.92rem; font-weight: 600; }
+.track small { font-size: 0.78rem; color: var(--text-2); }
+.track time { font-size: 0.8rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+.tabs { --r: 34px; height: 68px; }
+.tabs .pc { display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; padding: 0 8px; }
+.tab { display: grid; justify-items: center; gap: 3px; padding: 7px 0; border: 0; border-radius: 26px; background: none; cursor: pointer; font-size: 0.72rem; font-weight: 500; color: var(--text-2); }
+.tab[aria-current="page"] { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+.notes { max-width: 760px; margin: 0 auto; padding: 56px 20px 64px; display: grid; gap: 14px; font-size: 0.98rem; line-height: 1.6; color: rgba(255, 255, 255, 0.86); }
+.notes h2 { font-size: 1.5rem; color: #fff; letter-spacing: -0.01em; }
+.notes strong { color: #fff; }
+.notes code { font-family: var(--mono); font-size: 0.86rem; }
+
+@media (max-width: 480px) {
+  .head { top: 28px; }
+  .head p { font-size: 0.92rem; max-width: 30ch; margin-inline: auto; }
+  .phone { left: 6px; right: 6px; width: auto; margin-left: 0; padding: 18px 12px 20px; border-radius: 36px; }
+  .row { grid-template-columns: 1.25fr 1fr; gap: 10px; }
+  .now h2 { font-size: 1.25rem; }
+  .round { width: 58px; height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch::after { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="b-prev" viewBox="0 0 24 24"><rect x="4.5" y="5" width="3.2" height="14" rx="1.1"/><path d="M19.5 5.6v12.8a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l9.3-6.4a.8.8 0 0 1 1.2.7z"/></symbol>
+  <symbol id="b-next" viewBox="0 0 24 24"><path d="M4.5 5.6v12.8a.8.8 0 0 0 1.2.7L15 12.7a.8.8 0 0 0 0-1.4L5.7 4.9a.8.8 0 0 0-1.2.7z"/><rect x="16.3" y="5" width="3.2" height="14" rx="1.1"/></symbol>
+  <symbol id="b-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></symbol>
+  <symbol id="b-play" viewBox="0 0 24 24"><path d="M7 4.9v14.2a.9.9 0 0 0 1.4.8l11-7.1a.9.9 0 0 0 0-1.6l-11-7.1A.9.9 0 0 0 7 4.9z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c3.5 0 5.5 10 9 10H21M17.5 13.5L21 17l-3.5 3.5M3 17h3.5c1.4 0 2.5-1.6 3.4-3.6M13.2 9.6C14.1 8 15.1 7 16.5 7H21M17.5 3.5L21 7l-3.5 3.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 14.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></symbol>
+</svg>
+
+<main>
+  <section class="stage" aria-labelledby="title" data-group="showcase">
+    <canvas class="glass-canvas"></canvas>
+    <header class="head">
+      <h1 id="title">Blur or bend.</h1>
+      <p>Drag the line. Left: the skill's CSS blur. Right: glass that refracts, in WebGL.</p>
+    </header>
+
+    <span class="chip chip--l" aria-hidden="true">CSS blur</span>
+    <span class="chip chip--r" aria-hidden="true">WebGL glass</span>
+    <div class="split-line" aria-hidden="true"></div>
+    <div class="split-handle" data-glass="dome" data-glass-always aria-label="Line between CSS blur and WebGL glass"></div>
+
+    <div class="phone">
+      <div class="pane nav" data-glass>
+        <div class="pc">
+          <span class="brand"><i aria-hidden="true"></i>Glass Lab</span>
+          <div class="seg glass-track" role="group" aria-label="Section">
+            <button type="button" aria-pressed="true">Listen</button>
+            <button type="button" aria-pressed="false">Browse</button>
+            <button type="button" aria-pressed="false">Radio</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <article class="pane now" data-glass aria-labelledby="np-title">
+          <div class="pc">
+            <p class="label">Now playing</p>
+            <h2 id="np-title">Northern Lines</h2>
+            <p class="artist">Hollow Coast</p>
+            <div class="wave" aria-hidden="true">
+              <span style="height:38%"></span><span style="height:62%"></span><span style="height:48%"></span><span style="height:80%"></span>
+              <span style="height:56%"></span><span style="height:92%"></span><span class="on" style="height:100%"></span><span style="height:70%"></span>
+              <span style="height:52%"></span><span style="height:76%"></span><span style="height:44%"></span><span style="height:60%"></span>
+            </div>
+          </div>
+        </article>
+        <div class="col">
+          <div class="pane small" data-glass>
+            <label class="pc">
+              <span class="small-top">Volume <output>72%</output></span>
+              <input class="vol" type="range" min="0" max="100" value="72">
+            </label>
+          </div>
+          <div class="pane small" data-glass>
+            <div class="pc">
+              <span class="small-top">Lyrics</span>
+              <span class="switch-row"><small>Synced</small><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Synced lyrics"></button></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="buttons" role="group" aria-label="Player">
+        <button class="round" data-glass="dome" type="button" aria-label="Previous track">
+          <span class="pc"><svg class="ic ic--solid" aria-hidden="true"><use href="#b-prev"/></svg></span>
+        </button>
+        <button class="round" data-glass="dome" type="button" aria-label="Pause" data-play>
+          <span class="pc">
+            <svg class="ic ic--solid i-pause" aria-hidden="true"><use href="#b-pause"/></svg>
+            <svg class="ic ic--solid i-play" aria-hidden="true" hidden><use href="#b-play"/></svg>
+          </span>
+        </button>
+        <button class="round" data-glass="dome" type="button" aria-label="Next track">
+          <span class="pc"><svg class="ic ic--solid" aria-hidden="true"><use href="#b-next"/></svg></span>
+        </button>
+        <button class="round" data-glass="dome" type="button" aria-label="Shuffle" aria-pressed="false">
+          <span class="pc"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></span>
+        </button>
+      </div>
+
+      <section class="pane next" data-glass aria-labelledby="next-title">
+        <div class="pc">
+          <p class="label" id="next-title">Up next</p>
+          <div class="track">
+            <i class="thumb" style="background:linear-gradient(135deg,#ffd166,#ef476f)" aria-hidden="true"></i>
+            <span><b>Low Tide</b><small>Marlow Rae</small></span>
+            <time>3:12</time>
+          </div>
+          <div class="track">
+            <i class="thumb" style="background:linear-gradient(135deg,#7de2d1,#3a86ff)" aria-hidden="true"></i>
+            <span><b>Paper Moons</b><small>The Quiet Hours</small></span>
+            <time>4:05</time>
+          </div>
+        </div>
+      </section>
+
+      <nav class="pane tabs" data-glass aria-label="Tabs">
+        <div class="pc">
+          <button class="tab" type="button" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+          <button class="tab" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Search</button>
+          <button class="tab" type="button"><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg>Library</button>
+          <button class="tab" type="button"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <section class="notes" aria-labelledby="how" data-group="notes">
+    <h2 id="how">What's on each side</h2>
+    <p><strong>Left of the line</strong> is the classic glassmorphism recipe: <code>backdrop-filter: blur(16px)</code>, a 15% white fill and a 1px edge. The background behind it only goes soft.</p>
+    <p><strong>Right of the line</strong> a canvas draws each panel as a slab of glass with a curved edge. Every pixel follows a ray through the slab with Snell's law, once per colour channel at a slightly different index, so the edges bend the background and split it into colour. A Fresnel term reflects more light at grazing angles, the rim catches light from the upper left, a little frost softens the view and the slab casts a shadow.</p>
+  </section>
+</main>
+
+<script src="glass-engine.js"></script>
+<script>
+(() => {
+  const stage = document.querySelector('.stage');
+  const phone = document.querySelector('.phone');
+  const glass = LiquidGlass.create({
+    stage,
+    backdrop: { preset: 'silk', calm: 0.2 },   // calm: keep the top 20% quiet behind the headline
+    look: 'crystal',
+    compare: true,
+  });
+  const box = el => {
+    const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return [r.left - s.left, r.right - s.left];
+  };
+  LiquidGlass.splitter(glass, {
+    handle: document.querySelector('.split-handle'),
+    line: document.querySelector('.split-line'),
+    range: () => { const [a, b] = box(phone); return [a - 30, b + 30]; },
+    valueText: pct => `${pct}% CSS blur, ${100 - pct}% WebGL glass`,
+  });
+
+  /* UI */
+  const vol = document.querySelector('.vol');
+  const syncVol = () => { vol.style.setProperty('--v', vol.value + '%'); vol.closest('label').querySelector('output').textContent = vol.value + '%'; };
+  vol.addEventListener('input', syncVol);
+  syncVol();
+  const sw = document.querySelector('.switch');
+  sw.addEventListener('click', () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')));
+  const play = document.querySelector('[data-play]');
+  play.addEventListener('click', () => {
+    const playing = play.getAttribute('aria-label') === 'Pause';
+    play.setAttribute('aria-label', playing ? 'Play' : 'Pause');
+    play.querySelector('.i-pause').toggleAttribute('hidden', playing);
+    play.querySelector('.i-play').toggleAttribute('hidden', !playing);
+  });
+  const shuffle = document.querySelector('[aria-label="Shuffle"]');
+  shuffle.addEventListener('click', () => shuffle.setAttribute('aria-pressed', String(shuffle.getAttribute('aria-pressed') !== 'true')));
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'page');
+  }));
+})();
+</script>
+</body>
+</html>

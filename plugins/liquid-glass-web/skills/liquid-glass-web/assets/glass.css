@@ -1,0 +1,57 @@
+/* glass.css - companion styles for glass-engine.js (liquid-glass-web skill)
+   Include it before your own styles. */
+
+/* The stage holds the backdrop canvas and the glass UI. It is its own stacking
+   context (z-index: 0) so the canvas can sit at z-index -1: above the stage's
+   background, below its content. A stacking context does not stop CSS
+   backdrop-filter from seeing the canvas (filter/opacity/clip-path/mask would). */
+.glass-stage { position: relative; z-index: 0; }
+.glass-canvas {
+  position: absolute; inset: 0; z-index: -1;
+  width: 100%; height: 100%; display: block; pointer-events: none;
+}
+
+/* Glass elements: the engine draws the glass under them, so they stay transparent.
+   Give each one a border-radius; the engine reads it (px or %). */
+.glass-stage [data-glass] { position: relative; z-index: 0; }
+
+/* Compare mode (create({ compare: true })): left of the line each element shows
+   CSS frost - the classic glassmorphism recipe - cut at the line. The clip uses
+   overflow:hidden, not clip-path: clip-path on an ancestor would stop
+   backdrop-filter from seeing anything behind it. */
+.glass-frost-clip {
+  position: absolute; top: 0; bottom: 0; left: 0; z-index: -1;
+  width: var(--glass-cut, 0px); overflow: hidden; pointer-events: none;
+}
+.glass-frost {
+  position: absolute; top: 0; left: 0; height: 100%; width: var(--glass-w, 100%);
+  border-radius: var(--glass-r, 16px);
+  background: rgba(255, 255, 255, 0.15);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* No WebGL2 (or the backdrop could not be read): every glass element gets CSS frost.
+   The engine also paints the stage background from the backdrop preset or image. */
+.glass-fallback .glass-canvas,
+.glass-fallback .glass-frost-clip { display: none; }
+.glass-fallback [data-glass] {
+  background: rgba(255, 255, 255, 0.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.18);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-fallback [data-glass] {
+    background: rgba(14, 18, 16, 0.9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Readability helpers (see the skill's legibility rules) */
+.glass-track { padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.24); }   /* behind small labels on short pills */
+.glass-screen { background: rgba(2, 8, 6, 0.16); }                                       /* tint behind a text-heavy area */

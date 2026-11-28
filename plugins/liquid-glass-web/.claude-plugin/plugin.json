@@ -1,0 +1,12 @@
+{
+  "name": "liquid-glass-web",
+  "version": "1.0.0",
+  "description": "Real, refracting liquid glass for web pages: a WebGL2 engine that bends and colour-splits the background under ordinary HTML, with a CSS fallback, a blur-vs-glass compare mode, and a script that checks text contrast and proves the refraction renders.",
+  "author": {
+    "name": "Cocokylez"
+  },
+  "homepage": "https://github.com/Cocokylez/liquid-glass-web",
+  "repository": "https://github.com/Cocokylez/liquid-glass-web",
+  "license": "MIT",
+  "keywords": ["liquid-glass", "glassmorphism", "webgl2", "refraction", "ui", "frontend", "accessibility"]
+}

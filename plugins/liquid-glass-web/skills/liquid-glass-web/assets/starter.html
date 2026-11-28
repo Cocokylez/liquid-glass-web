@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid glass starter</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+/* Starter template (liquid-glass-web skill). Copy glass-engine.js and glass.css next to
+   this file, then change the backdrop, the look and the content. */
+:root { --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --text-2: rgba(255, 255, 255, 0.95); }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #050816; color: #fff; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+h1, p { margin: 0; }
+button, a { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ic { width: 26px; height: 26px; fill: currentColor; }
+
+.stage { min-height: max(100vh, 720px); padding: 110px 20px 48px; display: grid; justify-items: center; align-content: start; gap: 28px; }
+
+.nav {
+  position: absolute; top: 18px; left: 0; right: 0; margin: 0 auto;
+  width: min(720px, calc(100% - 32px)); height: 56px; padding: 0 10px 0 20px; border-radius: 28px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { font-weight: 700; letter-spacing: -0.01em; }
+.links { display: flex; gap: 4px; }
+.links a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: 0.92rem; color: var(--text-2); }
+.links a[aria-current="page"] { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+.card { width: min(560px, 100%); padding: 34px 34px 30px; border-radius: 34px; }
+.eyebrow { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+.card h1 { margin-top: 12px; font-size: clamp(2.2rem, 1.4rem + 3vw, 3.4rem); line-height: 1.02; letter-spacing: -0.03em; }
+.card p { margin-top: 14px; max-width: 42ch; font-size: 1.04rem; line-height: 1.55; color: var(--text-2); }
+.actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { padding: 12px 20px; border-radius: 999px; border: 0; font-weight: 600; cursor: pointer; }
+.btn--solid { background: #fff; color: #0b1020; }
+.btn--ghost { background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }   /* dark fill: a white fill would wash out its label */
+
+.controls { display: flex; gap: 22px; align-items: center; }
+.dome { width: 84px; height: 84px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: none; cursor: pointer; }
+.dome--main { width: 108px; height: 108px; }
+.dome .ic { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+
+@media (max-width: 520px) {
+  .links a:not([aria-current]) { display: none; }
+  .card { padding: 26px 22px 24px; }
+  .dome { width: 70px; height: 70px; }
+  .dome--main { width: 88px; height: 88px; }
+}
+</style>
+</head>
+<body>
+<main class="stage" data-group="starter">
+  <canvas class="glass-canvas"></canvas>
+
+  <nav class="nav" data-glass aria-label="Main">
+    <span class="brand">Glass Lab</span>
+    <span class="links"><a href="#" aria-current="page">Home</a><a href="#">Work</a><a href="#">Contact</a></span>
+  </nav>
+
+  <section class="card" data-glass aria-labelledby="hero-title">
+    <p class="eyebrow">Liquid glass</p>
+    <h1 id="hero-title">Glass that bends the light.</h1>
+    <p>Each panel is drawn as a slab of glass: the background bends at its curved edge and splits into colour, the rim catches the light, and the middle stays calm for text.</p>
+    <div class="actions">
+      <button class="btn btn--solid" type="button">Get started</button>
+      <button class="btn btn--ghost" type="button">See how it works</button>
+    </div>
+  </section>
+
+  <div class="controls" role="group" aria-label="Player">
+    <button class="dome" data-glass="dome" type="button" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="3.2" height="14" rx="1.1"/><path d="M19.5 5.6v12.8a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l9.3-6.4a.8.8 0 0 1 1.2.7z"/></svg></button>
+    <button class="dome dome--main" data-glass="dome" type="button" aria-label="Play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.9v14.2a.9.9 0 0 0 1.4.8l11-7.1a.9.9 0 0 0 0-1.6l-11-7.1A.9.9 0 0 0 7 4.9z"/></svg></button>
+    <button class="dome" data-glass="dome" type="button" aria-label="Next"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.6v12.8a.8.8 0 0 0 1.2.7L15 12.7a.8.8 0 0 0 0-1.4L5.7 4.9a.8.8 0 0 0-1.2.7z"/><rect x="16.3" y="5" width="3.2" height="14" rx="1.1"/></svg></button>
+  </div>
+</main>
+
+<script src="glass-engine.js"></script>
+<script>
+  // Backdrop: { preset: 'silk' | 'aurora' | 'mesh', colors: [...] } or { image: 'bg.jpg' } / { video: el } / { canvas: el }
+  // Look: 'clear' | 'crystal' | 'frosted' | 'bubble', or an object of overrides
+  const glass = LiquidGlass.create({
+    stage: document.querySelector('.stage'),
+    backdrop: { preset: 'aurora' },
+    look: 'clear',
+  });
+</script>
+</body>
+</html>

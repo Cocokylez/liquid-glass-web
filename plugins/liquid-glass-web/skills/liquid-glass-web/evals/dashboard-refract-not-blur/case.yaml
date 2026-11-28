@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dashboard-refract-not-blur
+expected_outcome: |
+  dashboard.html shows three stat cards with the given values as thick refracting glass with colour fringes at the edges over a backdrop with enough detail to show the bending, and the numbers and labels keep WCAG AA contrast.

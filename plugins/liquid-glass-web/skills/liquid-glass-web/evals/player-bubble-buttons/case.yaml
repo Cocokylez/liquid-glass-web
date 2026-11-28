@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: player-bubble-buttons
+expected_outcome: |
+  player.html is one file that opens from disk and shows a music player card with round previous, play/pause and next buttons drawn as refracting WebGL glass over a purple night backdrop. It falls back to CSS frosted glass without WebGL2, and every line of text keeps WCAG AA contrast.
